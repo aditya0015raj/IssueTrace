@@ -568,3 +568,21 @@ section p:last-child {
     padding-bottom: 19px;
   }
 }
+.shade select {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #85958c;
+  border-radius: 8px;
+  padding: 11px;
+  margin-bottom: 18px;
+}
+.shade input:focus {
+  outline: 2px solid #388356;
+}
+.keys {
+  font-size: 13px;
+  color: #196746;
+  margin: 10px 0 16px;
+}

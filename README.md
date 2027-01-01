@@ -17,24 +17,19 @@ npm run dev
 
 Open the local URL printed by Vite. After installing dependencies you can also press F5 in VS Code.
 
-## Enable generation
+## Optional AI with your own key
 
-Copy .env.example to .env.local for development. In Vercel set the same variables in Project Settings → Environment Variables and redeploy.
+Trace a real issue, click Generate analysis, choose Groq or OpenAI and paste a key from that provider. Each request uses the visitor's quota and may incur charges. The built-in example stays offline.
 
-| Variable       | Purpose                                                    |
-| -------------- | ---------------------------------------------------------- |
-| GROQ_API_KEY   | Groq chat completions, default llama-3.3-70b-versatile     |
-| OPENAI_API_KEY | Alternative OpenAI provider, default gpt-4.1-mini          |
-| TRACE_PASSWORD | Long random ASCII password you choose to unlock generation |
-| AI_MODEL       | Optional override for a model supporting JSON mode         |
+The browser sends the authorization header directly to the selected provider over HTTPS. The app clears the field on submission and does not persist credentials. Use a restricted, low-budget key on a trusted device. Browser extensions and compromised scripts could read entered keys. Do not share keys in issues or reports.
 
-Set one provider key and TRACE*PASSWORD. Groq takes precedence. Never put keys in VITE* variables or enter a provider key in the app. Only the workspace password goes in the generation dialog.
+Deployment requires no API key, backend or environment variables. Run npm run build and serve dist with the headers in vercel.json.
 
 ## How it works
 
 1. The browser reads a public issue and snapshots the default branch commit. It filters supported source files under 70 KB and ranks paths by query terms, including camel-case names and exact filename stems.
 2. Up to nine blobs are fetched in groups of three. BM25-style scoring ranks overlapping 18-line windows with path boosts. The highest-ranked excerpt per file goes into a shortlist of up to four. Source links are pinned to the commit.
-3. On request, a Node function sends the issue and bounded excerpts to the selected provider. It rejects invalid source indices and quotes that do not match a supplied line after trimming. This verifies the citation only. A hypothesis can still be wrong.
+3. On request, the browser sends the issue and bounded excerpts to the selected provider. It rejects invalid source indices and quotes that do not match a supplied line after trimming. This verifies the citation only. A hypothesis can still be wrong.
 4. Inspect the source, review the proposed test and download Markdown. IssueTrace never executes repository or model code. The last eight issue URLs and titles stay in browser storage until cleared.
 
 ## Evaluation
@@ -49,4 +44,4 @@ The benchmark compares filename retrieval with path and content scoring over eig
 
 ## Limits
 
-GitHub's unauthenticated API quota applies per client. Large trees may be truncated. Generic reports may miss the relevant file during path filtering. Generated tests may require imports and fixture changes. The generation endpoint has a shared password and a per-instance throttle. Use provider spending limits and a durable rate limiter before opening generation to a wider audience.
+GitHub's unauthenticated API quota applies per client. Large trees may be truncated. Generic reports may miss the relevant file during path filtering. Generated tests may require imports and fixture changes.

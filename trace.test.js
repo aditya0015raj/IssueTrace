@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { investigate, parse, rank, windows } from "./src/trace.js";
-import analyze from "./api/analyze.js";
+import analyze from "./src/analyze.js";
 const url = "https://github.com/example/app/issues/23";
 test("parse only GitHub issue links", () => {
   assert.deepEqual(parse(url + "#comment"), {
@@ -54,54 +54,69 @@ test("issue to ranked excerpt", async (t) => {
   assert.equal(r.evidence[0].code, "handleEnter()");
   assert.equal(r.sha, "abc");
 });
-for (const [name, auth, quote, expected] of [
-  ["verified quote", true, "handleEnter()", 200],
-  ["invented quote", true, "other()", 422],
-  ["missing password", false, "handleEnter()", 401],
+const report = {
+  title: "a",
+  body: "b",
+  evidence: [{ path: "file.js", code: "handleEnter()" }],
+};
+for (const [provider, key, host] of [
+  ["Groq", "gsk_fixture_only", "api.groq.com"],
+  ["OpenAI", "sk-fixture-only", "api.openai.com"],
 ]) {
-  test(name, async (t) => {
-    process.env.TRACE_PASSWORD = "test-only";
-    process.env.GROQ_API_KEY = "mock";
-    t.mock.method(globalThis, "fetch", async () =>
-      Response.json({
-        choices: [
-          {
-            message: {
-              content: JSON.stringify({
-                source: 0,
-                quote,
-                cause: "cause",
-                fix: "fix",
-                test: "test",
-              }),
-            },
-          },
-        ],
-      }),
-    );
-    const res = {
-      n: 200,
-      setHeader() {},
-      status(n) {
-        this.n = n;
-        return this;
-      },
-      json(x) {
-        this.data = x;
-      },
-    };
-    await analyze(
-      {
-        method: "POST",
-        headers: { authorization: auth ? "Bearer test-only" : "" },
-        body: {
-          title: "a",
-          body: "b",
-          evidence: [{ path: "file.js", code: "handleEnter()" }],
+  test(
+    provider + " routes only to selected provider and validates citations",
+    async (t) => {
+      let quote = "handleEnter()";
+      const requests = t.mock.method(
+        globalThis,
+        "fetch",
+        async (url, options) => {
+          assert.equal(new URL(url).hostname, host);
+          assert.equal(options.headers.Authorization, "Bearer " + key);
+          assert.equal(options.redirect, "error");
+          assert.ok(!options.body.includes(key));
+          return Response.json({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    source: 0,
+                    quote,
+                    cause: "cause",
+                    fix: "fix",
+                    test: "test",
+                  }),
+                },
+              },
+            ],
+          });
         },
-      },
-      res,
-    );
-    assert.equal(res.n, expected);
-  });
+      );
+      assert.equal((await analyze(report, provider, key)).quote, quote);
+      quote = "invented()";
+      await assert.rejects(analyze(report, provider, key), /citation/);
+      assert.equal(requests.mock.callCount(), 2);
+    },
+  );
 }
+test("no request for missing key, wrong provider or unknown destination", async (t) => {
+  const requests = t.mock.method(globalThis, "fetch", () => {});
+  for (const [name, key] of [
+    ["Groq", ""],
+    ["OpenAI", "gsk_fixture_only"],
+    ["other", "sk-fixture-only"],
+  ])
+    await assert.rejects(analyze(report, name, key));
+  assert.equal(requests.mock.callCount(), 0);
+});
+test("provider errors never echo raw response", async (t) => {
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response("sensitive details", { status: 401 }),
+  );
+  await assert.rejects(
+    analyze(report, "Groq", "gsk_fixture_only"),
+    (e) => e.message.includes("denied") && !e.message.includes("sensitive"),
+  );
+});

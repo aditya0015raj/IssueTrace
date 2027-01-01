@@ -1,3 +1,4 @@
+import analyze, { providers } from "./analyze.js";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -179,7 +180,7 @@ function App() {
     [busy, status] = useState(""),
     [error, warn] = useState(""),
     [panel, show] = useState(""),
-    [enabled, enable] = useState(false),
+    [provider, setProvider] = useState("Groq"),
     [history, save] = useState(() => {
       try {
         return JSON.parse(localStorage.getItem("traces") || "[]");
@@ -188,10 +189,6 @@ function App() {
       }
     });
   useEffect(() => {
-    fetch("/api/analyze")
-      .then((x) => x.json())
-      .then((x) => enable(x.enabled))
-      .catch(() => {});
     const close = (e) => {
       if (e.key === "Escape") show("");
     };
@@ -232,21 +229,14 @@ function App() {
   }
   async function generate(e) {
     e.preventDefault();
-    const password = e.target.password.value;
+    const field = e.currentTarget.elements.namedItem("apiKey");
+    const key = field.value.trim();
+    field.value = "";
     show("");
     status("Verifying AI findings");
     warn("");
     try {
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + password,
-        },
-        body: JSON.stringify(r),
-      });
-      const data = await res.json();
-      if (!res.ok) throw Error(data.error);
+      const data = await analyze(r, provider, key);
       open({ ...r, analysis: data });
     } catch (e) {
       warn(e.message);
@@ -528,30 +518,52 @@ function App() {
                 )}
               </>
             ) : panel === "AI analysis" ? (
-              enabled ? (
-                <form onSubmit={generate}>
-                  <p>
-                    Send the public issue and up to four excerpts to the
-                    configured AI provider. Drafts require review.
-                  </p>
-                  <input
-                    type="password"
-                    name="password"
-                    required
-                    placeholder="Workspace password"
-                    aria-label="Workspace password"
-                  />
-                  <button className="ai">
-                    Generate <ArrowRight />
-                  </button>
-                </form>
-              ) : (
+              <form autoComplete="off" onSubmit={generate}>
                 <p>
-                  AI is off. Set TRACE_PASSWORD and either GROQ_API_KEY or
-                  OPENAI_API_KEY on the server, then redeploy. Source matching
-                  works without a key.
+                  Use your own API key. Your provider may charge your account
+                  for this request.
                 </p>
-              )
+                <label htmlFor="provider">Provider and model</label>
+                <select
+                  id="provider"
+                  value={provider}
+                  onChange={(e) => setProvider(e.target.value)}
+                >
+                  {Object.entries(providers).map(([name, p]) => (
+                    <option key={name} value={name}>
+                      {name} · {p.model}
+                    </option>
+                  ))}
+                </select>
+                <label htmlFor="apiKey">{provider} API key</label>
+                <input
+                  key={provider}
+                  id="apiKey"
+                  type="password"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  name="apiKey"
+                  placeholder={providers[provider].prefix + "…"}
+                  required
+                />
+                <a
+                  className="keys"
+                  href={providers[provider].dashboard}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Get a {provider} key <ArrowUpRight />
+                </a>
+                <p>
+                  Your browser sends the key, public issue and up to four code
+                  excerpts directly to {provider}. IssueTrace doesn't save your
+                  key. Use a restricted key on a trusted device.
+                </p>
+                <button className="ai">
+                  Generate with {provider} <ArrowRight />
+                </button>
+              </form>
             ) : (
               <>
                 <h3>01 · Paste a public issue</h3>
@@ -567,8 +579,9 @@ function App() {
                 </p>
                 <h3>03 · Check the hypothesis</h3>
                 <p>
-                  Optional AI analysis cites a verified line and drafts a test.
-                  Review both before using them. Export the report as Markdown.
+                  Bring your own Groq or OpenAI key for each request. AI
+                  analysis cites a verified line and drafts a test. Review both
+                  before using them. Export the report as Markdown.
                 </p>
               </>
             )}
