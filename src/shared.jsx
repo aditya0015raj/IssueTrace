@@ -35,6 +35,9 @@ export function Modal({ title, close, children }) {
       }}
     >
       <div className="dialogBody">
+        {title === "Sign in with GitHub" && (
+          <img className="authPlanet" alt="" src="/saturn.webp" />
+        )}
         <div className="between">
           <h2>{title}</h2>
           <button aria-label="Close" onClick={close}>

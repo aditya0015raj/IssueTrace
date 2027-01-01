@@ -97,8 +97,10 @@ export function Issues({ initial, open, saved, toggle }) {
     );
   return (
     <div className="stack">
-      <div>
-        <h1>Find issues</h1>
+      <div className="toolIntro saturn">
+        <h1>
+          Find <em>issues</em>
+        </h1>
         <p>
           Choose a project and start with a change you feel comfortable making.
         </p>
@@ -266,8 +268,10 @@ export function Orgs({ find }) {
   }
   return (
     <div className="stack">
-      <div>
-        <h1>GSoC explorer</h1>
+      <div className="toolIntro neptune">
+        <h1>
+          GSoC <em>explorer</em>
+        </h1>
         <p>
           Google Summer of Code pairs new contributors with open-source mentors.
           Pick your skills to find communities to explore.

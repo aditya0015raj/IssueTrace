@@ -12,16 +12,15 @@ import {
   History,
   Moon,
   Sun,
-  LockKeyhole,
   ChevronRight,
   Menu,
   X,
-  GitFork,
   HelpCircle,
   ArrowRight,
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
 import { api, Login, Modal, useList } from "./shared";
 import { Discover } from "./Discover";
@@ -40,7 +39,9 @@ function App() {
     [page, route] = useState("discover"),
     [login, prompt] = useState(null),
     [guide, show] = useState(false),
-    [dark, theme] = useState(() => localStorage.getItem("theme") === "dark"),
+    [dark, theme] = useState(
+      () => localStorage.getItem("sky-theme") !== "light",
+    ),
     [menu, expand] = useState(false),
     [target, select] = useState(null),
     [repo, fill] = useState(""),
@@ -64,7 +65,7 @@ function App() {
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    localStorage.setItem("theme", dark ? "dark" : "light");
+    localStorage.setItem("sky-theme", dark ? "dark" : "light");
   }, [dark]);
   function go(id, authenticated = user) {
     expand(false);
@@ -85,110 +86,108 @@ function App() {
     select(row);
     window.scrollTo(0, 0);
   }
-  const label = routes.find((x) => x[0] === page)[1];
+  useEffect(() => {
+    const esc = (e) => {
+      if (e.key === "Escape") expand(false);
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, []);
   return (
     <>
-      {menu && (
-        <button
-          className="scrim"
-          aria-label="Dismiss menu"
-          onClick={() => expand(false)}
-        />
-      )}
-      <aside className={menu ? "show" : ""}>
-        <button className="brand" onClick={() => go("discover")}>
-          <span>
-            <GitFork />
-          </span>
-          IssueTrace
-        </button>
-        <nav>
-          {routes.map(([id, name, Icon], i) => (
-            <React.Fragment key={id}>
-              {(i === 0 || i === 4) && (
-                <div className="navtitle">
-                  {i === 0 ? "Workspace" : "Personal"}
-                </div>
+      <div className="workspace">
+        {menu && (
+          <button
+            className="scrim"
+            aria-label="Dismiss menu"
+            onClick={() => expand(false)}
+          />
+        )}
+        <header>
+          <div className="top">
+            <button className="brand" onClick={() => go("discover")}>
+              <img alt="" src="/mark.svg" />
+              IssueTrace
+            </button>
+            <nav className={menu ? "show" : ""}>
+              {routes.map(([id, name, Icon], i) => (
+                <button
+                  key={id}
+                  title={name}
+                  aria-label={name}
+                  aria-current={page === id ? "page" : undefined}
+                  onClick={() => go(id)}
+                >
+                  <Icon />
+                  <span>{i === 0 ? "Discover" : name}</span>
+                </button>
+              ))}
+              <button
+                className="mobile"
+                onClick={() => {
+                  expand(false);
+                  show(true);
+                }}
+              >
+                <BookOpen />
+                Beginner guide
+              </button>
+            </nav>
+            <div className="actions">
+              <button
+                className="guide"
+                title="Beginner guide"
+                aria-label="Beginner guide"
+                onClick={() => show(true)}
+              >
+                <HelpCircle />
+              </button>
+              <button
+                className="mode"
+                title={dark ? "Light mode" : "Dark mode"}
+                aria-label={dark ? "Light mode" : "Dark mode"}
+                onClick={() => theme(!dark)}
+              >
+                {dark ? <Sun /> : <Moon />}
+              </button>
+              {user ? (
+                <>
+                  <strong>@{user}</strong>
+                  <button
+                    title="Sign out"
+                    onClick={async () => {
+                      try {
+                        await api("logout");
+                        sign("");
+                        go("discover");
+                      } catch {
+                        warn("Could not sign out. Please retry.");
+                      }
+                    }}
+                  >
+                    <LogOut />
+                  </button>
+                </>
+              ) : (
+                <button className="signin" onClick={() => prompt({ id: page })}>
+                  <Github />
+                  <span>
+                    Sign in<span className="long"> with GitHub</span>
+                  </span>
+                </button>
               )}
               <button
-                className={page === id ? "active" : ""}
-                onClick={() => go(id)}
+                className="mobile"
+                aria-label={menu ? "Close menu" : "Menu"}
+                aria-expanded={menu}
+                onClick={() => expand(!menu)}
               >
-                <Icon />
-                {name}
-                {!user && id !== "discover" && <LockKeyhole className="lock" />}
+                {menu ? <X /> : <Menu />}
               </button>
-            </React.Fragment>
-          ))}
-        </nav>
-        <div className="spacer" />
-        <div className="learn">
-          <BookOpen />
-          <h3>New to open source?</h3>
-          <p>Learn how to make your first contribution.</p>
-          <button
-            onClick={() => {
-              show(true);
-              expand(false);
-            }}
-          >
-            Read the guide <ArrowRight />
-          </button>
-        </div>
-        <button className="mode" onClick={() => theme(!dark)}>
-          {dark ? <Sun /> : <Moon />}
-          {dark ? "Light mode" : "Dark mode"}
-        </button>
-      </aside>
-      <div className="workspace">
-        <header>
-          <div className="crumb">
-            <button
-              className="mobile"
-              aria-label="Menu"
-              onClick={() => expand(true)}
-            >
-              <Menu />
-            </button>
-            <span>Workspace</span>
-            <ChevronRight />
-            {label}
-          </div>
-          <div className="actions">
-            <button
-              title="Beginner guide"
-              aria-label="Beginner guide"
-              onClick={() => show(true)}
-            >
-              <HelpCircle />
-            </button>
-            {user ? (
-              <>
-                <strong>@{user}</strong>
-                <button
-                  title="Sign out"
-                  onClick={async () => {
-                    try {
-                      await api("logout");
-                      sign("");
-                      go("discover");
-                    } catch {
-                      warn("Could not sign out. Please retry.");
-                    }
-                  }}
-                >
-                  <LogOut />
-                </button>
-              </>
-            ) : (
-              <button className="signin" onClick={() => prompt({ id: page })}>
-                <Github />
-                Sign in with GitHub
-              </button>
-            )}
+            </div>
           </div>
         </header>
-        <main>
+        <main className={page === "discover" && !target ? "landing" : "inner"}>
           {error && <p className="notice err">{error}</p>}
           <div hidden={!!target}>
             {page === "discover" && (
@@ -220,6 +219,13 @@ function App() {
             />
           )}
         </main>
+        <footer>
+          <button onClick={() => show(true)}>
+            <BookOpen />
+            First contribution guide <ArrowRight />
+          </button>
+          <span>IssueTrace</span>
+        </footer>
       </div>
       {login && (
         <Login

@@ -36,3 +36,9 @@ npm run dev
 ## Data sources
 
 The index uses the [Google Summer of Code directory](https://summerofcode.withgoogle.com/programs/2026/organizations) for 2022–2026 and [GSoC Organizations](https://www.gsocorganizations.dev/) for earlier records back to 2016. Matching normalized names may miss renamed organizations. Run python scripts/organizations.py to refresh the snapshot. See [GitHub search syntax](https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests) and [GitHub device flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps).
+
+## Visual design
+
+The build renders an inclined spiral galaxy from 400,000 projected stars, procedural dust and a luminous core. The scanner adds a live canvas layer for parallax and orbital motion. Pause it from the corner of the scene or enable reduced motion in your operating system. The three check illustrations are parametric point clouds. The planets use sphere lighting and a projected ring plane.
+
+Use npm run dev or npm run build to generate the WebP assets locally. Run node scripts/sky.mjs after changing the renderer.

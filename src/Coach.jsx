@@ -191,8 +191,10 @@ export function Coach({ target, record, close }) {
   return (
     <div className="stack">
       {target && <button onClick={close}>← Back to results</button>}
-      <div>
-        <h1>Issue coach</h1>
+      <div className="toolIntro jupiter">
+        <h1>
+          Issue <em>coach</em>
+        </h1>
         <p>Inspect the evidence first. Choose how much help you want.</p>
       </div>
       {!target && (

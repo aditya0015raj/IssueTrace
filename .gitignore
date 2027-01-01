@@ -4,3 +4,8 @@ dist/
 !.env.example
 .vercel/
 *.log
+public/andromeda.webp
+public/saturn.webp
+public/neptune.webp
+public/jupiter.webp
+public/andromeda-small.webp
