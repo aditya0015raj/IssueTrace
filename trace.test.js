@@ -83,6 +83,7 @@ for (const [provider, key, host] of [
                     source: 0,
                     quote,
                     cause: "cause",
+                    patch: "diff",
                     fix: "fix",
                     test: "test",
                   }),

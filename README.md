@@ -1,47 +1,38 @@
 # IssueTrace
 
-Turn a public GitHub bug report into a shortlist of source lines, a testable hypothesis and a regression test draft.
+[Open the dashboard](https://issue-trace.vercel.app) · [Try a public repository](https://github.com/RocketChat/EmbeddedChat)
 
-Try [EmbeddedChat issue #1657](https://github.com/RocketChat/EmbeddedChat/issues/1657) or open the built-in fictional listbox example. The example is hand-written and runs without credentials.
+A workspace for new open-source contributors. Find a reproducible problem, check for existing work and decide how much help you need.
 
-## Run in VS Code
+## Start here
 
-Use Node.js 22.12+ and npm.
+1. **Discover bugs** works without an account. Enter a public GitHub URL or owner/repo. Check the file links and reproduction steps before filing an issue. The first 100 recently updated issue and PR records supply a small duplicate check. Use the full search link too.
+2. **Sign in with GitHub** using a one-time device code. Approve only a code requested on the IssueTrace tab you control. Return to that tab to finish.
+3. **Find issues** filters open public issues by label, age, assignment and closing PR links. The 1–10 difficulty slider sets a maximum. Scores come from labels, title, file mentions and change complexity. Read the discussion before claiming an issue. Unlinked work is invisible to the closing-link filter.
+4. **Issue coach** accepts a GitHub issue or selected finding. Inspect the source, then choose three progressive hints or a proposed solution with a patch and regression test. Review the project's AI policy. Nothing is run or posted for you.
+5. **GSoC explorer** ranks 183 organizations from 2026 by matching skills, then recorded years. View the exact years, topics, ideas, guides and available AI policies. Prior participation does not confirm 2027 participation.
 
-```sh
-git clone https://github.com/aditya0015raj/IssueTrace.git
-cd IssueTrace
+## Run locally
+
+Use Node.js 22.12 or 24 and npm. Install with npm ci and start with npm run dev or F5 in VS Code. Use http://localhost:5173 for local login. To run your own deployment, register your own GitHub OAuth app with device flow enabled and set GITHUB_CLIENT_ID in your process environment. Update the production origin allowlist in api/auth.js for a custom domain. Vercel hosts the Vite client and two Node functions. No owner AI keys are required.
+
+~~~sh
 npm ci
-npm run dev
-```
-
-Open the local URL printed by Vite. After installing dependencies you can also press F5 in VS Code.
-
-## Optional AI with your own key
-
-Trace a real issue, click Generate analysis, choose Groq or OpenAI and paste a key from that provider. Each request uses the visitor's quota and may incur charges. The built-in example stays offline.
-
-The browser sends the authorization header directly to the selected provider over HTTPS. The app clears the field on submission and does not persist credentials. Use a restricted, low-budget key on a trusted device. Browser extensions and compromised scripts could read entered keys. Do not share keys in issues or reports.
-
-Deployment requires no API key, backend or environment variables. Run npm run build and serve dist with the headers in vercel.json.
-
-## How it works
-
-1. The browser reads a public issue and snapshots the default branch commit. It filters supported source files under 70 KB and ranks paths by query terms, including camel-case names and exact filename stems.
-2. Up to nine blobs are fetched in groups of three. BM25-style scoring ranks overlapping 18-line windows with path boosts. The highest-ranked excerpt per file goes into a shortlist of up to four. Source links are pinned to the commit.
-3. On request, the browser sends the issue and bounded excerpts to the selected provider. It rejects invalid source indices and quotes that do not match a supplied line after trimming. This verifies the citation only. A hypothesis can still be wrong.
-4. Inspect the source, review the proposed test and download Markdown. IssueTrace never executes repository or model code. The last eight issue URLs and titles stay in browser storage until cleared.
-
-## Evaluation
-
-```sh
 npm test
 npm run benchmark
 npm run build
-```
+npm run dev
+~~~
 
-The benchmark compares filename retrieval with path and content scoring over eight synthetic files and ten labeled queries. In the initial run top-1 improved from 7/10 to 8/10, top-3 from 7/10 to 10/10 and mean reciprocal rank from 0.70 to 0.90. This isolated scoring test bypasses path preselection. It does not measure production accuracy or generated test quality.
+## Implementation and limits
 
-## Limits
+- The guest scanner streams a commit-pinned public tarball. It inventories the repository, checks Markdown destinations, relative frontend asset references and JSON locale placeholders, and separately checks test/CI workflow failures on that commit. It never runs or extracts remote code. It cannot detect arbitrary logic bugs. Generated assets and intentional translation differences can produce false positives.
+- Archive limits are 40 MB compressed, 180 MB expanded, 65,000 entries, 48 MB of retained text and 1.5 MB per checked file. Reports show at most 100 findings. If the archive fails, a limited tree scan checks up to 300 documents and locale files. GitHub rate limits, truncated trees and omitted files affect coverage.
+- GitHub device authorization requests no extra OAuth scopes. Secure HTTP-only cookies hold pending device state and a session token for up to eight hours. Signing out clears cookies. Revoke authorization under GitHub Settings → Applications. Scan history is browser-local. Bookmarks and issue history are stored locally per GitHub username. Use a trusted browser.
+- The issue retriever scores paths, downloads up to nine blobs and reranks overlapping 18-line windows with BM25-style term weights and filename boosts. Source links are pinned to the retrieved commit. When source retrieval fails on a selected issue, the report-only fallback is labeled.
+- A fresh member check precedes each AI request. The visitor's key goes directly from their browser to Groq or OpenAI. Their provider may charge them. Use a restricted key on a trusted device. The app clears the field and does not save the key. The model receives bounded public excerpts. The client verifies the quoted line against the provided text. This does not establish correctness.
+- The synthetic scoring benchmark compares path and path-plus-content ranking over eight files and ten queries. It excludes path preselection and does not measure production accuracy or generated patch quality.
 
-GitHub's unauthenticated API quota applies per client. Large trees may be truncated. Generic reports may miss the relevant file during path filtering. Generated tests may require imports and fixture changes.
+## Data sources
+
+The index uses the [Google Summer of Code directory](https://summerofcode.withgoogle.com/programs/2026/organizations) for 2022–2026 and [GSoC Organizations](https://www.gsocorganizations.dev/) for earlier records back to 2016. Matching normalized names may miss renamed organizations. Run python scripts/organizations.py to refresh the snapshot. See [GitHub search syntax](https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests) and [GitHub device flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps).

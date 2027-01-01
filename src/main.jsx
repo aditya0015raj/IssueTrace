@@ -1,594 +1,366 @@
-import analyze, { providers } from "./analyze.js";
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  GitFork,
   Github,
-  History,
-  BookOpen,
-  ArrowRight,
-  ArrowUpRight,
-  FileCode2,
-  FlaskConical,
-  Download,
+  LogOut,
   ScanSearch,
-  Sparkles,
-  X,
-  ChevronRight,
-  Copy,
-  Check,
   CircleDot,
-  GitBranch,
-  LoaderCircle,
-  Layers,
+  GraduationCap,
+  BookOpen,
+  Sparkles,
+  Bookmark,
+  History,
+  Moon,
+  Sun,
+  LockKeyhole,
+  ChevronRight,
+  Menu,
+  X,
+  GitFork,
+  HelpCircle,
+  ArrowRight,
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "./style.css";
-import { investigate } from "./trace";
-import { sample } from "./sample";
-
-function Circuit() {
-  return (
-    <svg className="art" viewBox="0 0 434 170" fill="none" aria-hidden="true">
-      <defs>
-        <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
-          <circle cx="7" cy="7" r=".9" fill="#47615c" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#dots)" />
-      {[
-        "M0 77H58Q72 77 82 67L121 28Q128 21 140 21H434",
-        "M0 119H112Q126 119 136 109L157 88Q168 77 182 77H434",
-        "M70 161H189Q202 161 212 151L275 88Q286 77 300 77H434",
-        "M175 21H205Q219 21 229 31L317 119H434",
-        "M0 49H48L132 133H434",
-        "M337 77L393 21H434",
-      ].map((d, i) => (
-        <path key={i} d={d} stroke="#47605c" strokeWidth="1.5" />
-      ))}
-      <path
-        d="M0 105H67Q80 105 90 95L125 60Q136 49 150 49H194Q207 49 217 59L253 95Q263 105 276 105H319Q333 105 343 95L380 58Q389 49 403 49H434"
-        stroke="#c0f779"
-        strokeWidth="3"
-      />
-      {[
-        [63, 105],
-        [161, 49],
-        [267, 105],
-        [396, 49],
-        [205, 21],
-        [319, 119],
-        [133, 133],
-        [337, 77],
-      ].map(([x, y], i) => (
-        <g key={i}>
-          <circle
-            cx={x}
-            cy={y}
-            r={i === 2 ? 18 : 6}
-            fill="#142524"
-            stroke={i < 4 ? "#c0f779" : "#66817a"}
-            strokeWidth="2"
-          />
-          {i === 2 && (
-            <>
-              <circle cx={x} cy={y} r="29" stroke="#b7ff8344" />
-              <path d="M259 105l6 6 10-12" stroke="#c0f779" strokeWidth="3" />
-            </>
-          )}
-        </g>
-      ))}
-    </svg>
-  );
-}
-const issueUrl = (r) => "https://github.com/" + r.repo + "/issues/" + r.number;
-const sourceUrl = (r, f) =>
-  "https://github.com/" +
-  r.repo +
-  "/blob/" +
-  r.sha +
-  "/" +
-  f.path.split("/").map(encodeURIComponent).join("/") +
-  "#L" +
-  f.start +
-  "-L" +
-  (f.start + f.code.split("\n").length - 1);
-function exportReport(r) {
-  const a = r.analysis;
-  const report = [
-    "# " + r.title,
-    r.demo ? "Illustrative example" : issueUrl(r),
-    a
-      ? "## Hypothesis\n" +
-        a.cause +
-        "\n\n## Suggested fix\n" +
-        a.fix +
-        "\n\n## Proposed test (unrun)\n~~~\n" +
-        a.test +
-        "\n~~~"
-      : "Retrieval only",
-    ...r.evidence.map(
-      (f, i) =>
-        "## " +
-        f.path +
-        (i === a?.source ? " (cited)" : "") +
-        "\n" +
-        (r.demo ? "" : sourceUrl(r, f)) +
-        "\n~~~\n" +
-        f.code +
-        "\n~~~",
-    ),
-  ].join("\n\n");
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(
-    new Blob([report], { type: "text/markdown" }),
-  );
-  link.download = "trace-" + r.number + ".md";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
-function Code({ code, start = 1, quote }) {
-  const [copied, set] = useState(false);
-  return (
-    <div className="code">
-      <button
-        title="Copy code"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(code);
-            set(true);
-            setTimeout(() => set(false), 1300);
-          } catch {
-            window.prompt("Copy code", code);
-          }
-        }}
-      >
-        {copied ? <Check /> : <Copy />}
-      </button>
-      <pre>
-        {code.split("\n").map((line, i) => (
-          <div className={line.trim() === quote?.trim() ? "hit" : ""} key={i}>
-            <em>{start + i}</em>
-            {line
-              .split(
-                /('[^']*'|\b(?:function|return|const|if|import|export|await|async|def|let|class|from)\b)/g,
-              )
-              .map((t, j) =>
-                j % 2 ? (
-                  <span
-                    key={j}
-                    style={{ color: t.startsWith("'") ? "#c5ef97" : "#cbb1ff" }}
-                  >
-                    {t}
-                  </span>
-                ) : (
-                  t
-                ),
-              )}
-          </div>
-        ))}
-      </pre>
-    </div>
-  );
-}
+import { api, Login, Modal, useList } from "./shared";
+import { Discover } from "./Discover";
+import { Issues, Orgs, IssueCard } from "./Members";
+import { Coach } from "./Coach";
+const routes = [
+  ["discover", "Discover bugs", ScanSearch],
+  ["issues", "Find issues", CircleDot],
+  ["coach", "Issue coach", Sparkles],
+  ["gsoc", "GSoC explorer", GraduationCap],
+  ["saved", "Bookmarks", Bookmark],
+  ["history", "History", History],
+];
 function App() {
-  const [r, set] = useState(sample),
-    [url, input] = useState(""),
-    [idx, pick] = useState(0),
-    [tab, select] = useState(0),
-    [busy, status] = useState(""),
-    [error, warn] = useState(""),
-    [panel, show] = useState(""),
-    [provider, setProvider] = useState("Groq"),
-    [history, save] = useState(() => {
-      try {
-        return JSON.parse(localStorage.getItem("traces") || "[]");
-      } catch {
-        return [];
-      }
-    });
+  const [user, sign] = useState(""),
+    [page, route] = useState("discover"),
+    [login, prompt] = useState(null),
+    [guide, show] = useState(false),
+    [dark, theme] = useState(() => localStorage.getItem("theme") === "dark"),
+    [menu, expand] = useState(false),
+    [target, select] = useState(null),
+    [repo, fill] = useState(""),
+    [history, save] = useList("scans"),
+    [error, warn] = useState("");
   useEffect(() => {
-    const close = (e) => {
-      if (e.key === "Escape") show("");
+    const expired = () => {
+      sign("");
+      route("discover");
+      select(null);
+      prompt(null);
+      warn("Sign in again to use member tools.");
     };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, []);
-  function open(result) {
-    set(result);
-    pick(result.analysis?.source ?? 0);
-    select(0);
-    show("");
-    warn("");
-  }
-  function remember(items) {
-    save(items);
-    try {
-      localStorage.setItem("traces", JSON.stringify(items));
-    } catch {}
-  }
-  async function run(value) {
-    show("");
-    warn("");
-    input(value);
-    try {
-      const data = await investigate(value, status);
-      open(data);
-      remember(
-        [
-          { url: issueUrl(data), title: data.title },
-          ...history.filter((h) => h.url !== issueUrl(data)),
-        ].slice(0, 8),
+    window.addEventListener("expired", expired);
+    api("session")
+      .then((x) => sign(x.user || ""))
+      .catch(() =>
+        warn("Could not check GitHub login. Guest scans are available."),
       );
-    } catch (e) {
-      warn(e.message);
-    } finally {
-      status("");
-    }
-  }
-  async function generate(e) {
-    e.preventDefault();
-    const field = e.currentTarget.elements.namedItem("apiKey");
-    const key = field.value.trim();
-    field.value = "";
-    show("");
-    status("Verifying AI findings");
+    return () => window.removeEventListener("expired", expired);
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  }, [dark]);
+  function go(id, authenticated = user) {
+    expand(false);
     warn("");
-    try {
-      const data = await analyze(r, provider, key);
-      open({ ...r, analysis: data });
-    } catch (e) {
-      warn(e.message);
-    } finally {
-      status("");
+    if (!authenticated && id !== "discover") {
+      prompt({ id });
+      return;
     }
+    route(id);
+    select(null);
+    window.scrollTo(0, 0);
   }
-  const f = r.evidence[idx],
-    a = r.analysis,
-    primary = idx === a?.source;
+  function help(row) {
+    if (!user) {
+      prompt({ id: page, row });
+      return;
+    }
+    select(row);
+    window.scrollTo(0, 0);
+  }
+  const label = routes.find((x) => x[0] === page)[1];
   return (
     <>
-      <header>
-        <div className="wrap">
-          <nav>
-            <strong>
-              <GitFork />
-              IssueTrace
-            </strong>
-            <button onClick={() => show("How it works")}>
-              <BookOpen />
-              Guide
-            </button>
-            <button disabled={!!busy} onClick={() => show("Recent traces")}>
-              <History />
-              History
-            </button>
-          </nav>
-          <div className="hero">
-            <Circuit />
-            <div className="eyebrow">
-              <i /> GITHUB ISSUE INVESTIGATOR
-            </div>
-            <h1>
-              Trace a bug to its source<span>.</span>
-            </h1>
-            <p>
-              Find relevant code, inspect the evidence and draft a regression
-              test.
-            </p>
-          </div>
-          <form
-            className="search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              run(url);
+      {menu && (
+        <button
+          className="scrim"
+          aria-label="Dismiss menu"
+          onClick={() => expand(false)}
+        />
+      )}
+      <aside className={menu ? "show" : ""}>
+        <button className="brand" onClick={() => go("discover")}>
+          <span>
+            <GitFork />
+          </span>
+          IssueTrace
+        </button>
+        <nav>
+          {routes.map(([id, name, Icon], i) => (
+            <React.Fragment key={id}>
+              {(i === 0 || i === 4) && (
+                <div className="navtitle">
+                  {i === 0 ? "Workspace" : "Personal"}
+                </div>
+              )}
+              <button
+                className={page === id ? "active" : ""}
+                onClick={() => go(id)}
+              >
+                <Icon />
+                {name}
+                {!user && id !== "discover" && <LockKeyhole className="lock" />}
+              </button>
+            </React.Fragment>
+          ))}
+        </nav>
+        <div className="spacer" />
+        <div className="learn">
+          <BookOpen />
+          <h3>New to open source?</h3>
+          <p>Learn how to make your first contribution.</p>
+          <button
+            onClick={() => {
+              show(true);
+              expand(false);
             }}
           >
-            <Github />
-            <input
-              aria-label="Public GitHub issue URL"
-              placeholder="https://github.com/owner/repo/issues/123"
-              required
-              value={url}
-              onChange={(e) => input(e.target.value)}
-            />
-            <button disabled={!!busy}>
-              {busy ? (
-                <LoaderCircle className="spin" />
-              ) : (
-                <>
-                  Trace issue <ArrowRight />
-                </>
-              )}
-            </button>
-          </form>
-          <div className="foot">
-            <span>Public repositories only</span>
-            <button
-              disabled={!!busy}
-              onClick={() => {
-                input("");
-                open(sample);
-              }}
-            >
-              Load example <ArrowUpRight />
-            </button>
-          </div>
-        </div>
-      </header>
-      <main className="wrap">
-        {(error || busy) && (
-          <p role="status" className="notice">
-            {busy || error + " Previous trace shown below."}
-          </p>
-        )}
-        <div className="head">
-          <div>
-            <div className="meta">
-              <CircleDot />
-              {r.demo ? (
-                r.repo
-              ) : (
-                <a href={issueUrl(r)} target="_blank" rel="noreferrer">
-                  {r.repo}
-                </a>
-              )}{" "}
-              #{r.number}{" "}
-              <b>{r.demo ? "Example" : a ? a.model : "Retrieval only"}</b>
-            </div>
-            <h2>{r.title}</h2>
-          </div>
-          <button className="outline" onClick={() => exportReport(r)}>
-            <Download />
-            Export .md
+            Read the guide <ArrowRight />
           </button>
         </div>
-        <div className="grid">
-          <aside>
-            <h3>
-              <Layers />
-              Ranked files <small>{r.evidence.length}</small>
-            </h3>
-            {r.evidence.map((file, i) => (
-              <button
-                key={file.path}
-                className={idx === i ? "chosen" : ""}
-                onClick={() => {
-                  pick(i);
-                  select(0);
-                }}
-              >
-                <FileCode2 />
-                <div>
-                  <strong>{file.path.split("/").pop()}</strong>
-                  <sub>
-                    {file.path.split("/").slice(0, -1).join("/") || "Root"}
-                  </sub>
-                </div>
-                <ChevronRight />
-              </button>
-            ))}
-            <div className="keywords">
-              <label>Matched terms</label>
-              {f.matches.slice(0, 6).map((m) => (
-                <code key={m}>{m}</code>
-              ))}
-            </div>
-            {!r.demo && (
-              <p>
-                {r.count} eligible paths{r.truncated ? " (partial tree)" : ""} ·{" "}
-                <GitBranch /> {r.sha.slice(0, 7)}
-              </p>
-            )}
-          </aside>
-          <article>
-            <div className="tabs">
-              {["Findings", "Source", "Test draft"].map((name, i) => {
-                const Icon = [ScanSearch, FileCode2, FlaskConical][i];
-                return (
-                  <button
-                    key={i}
-                    aria-pressed={tab === i}
-                    onClick={() => select(i)}
-                  >
-                    <Icon />
-                    {name}
-                  </button>
-                );
-              })}
-            </div>
-            <section>
-              {tab === 2 && a ? (
-                <>
-                  <h3>Regression test</h3>
-                  <p>
-                    Proposed for {r.evidence[a.source].path}. Review imports and
-                    run locally.
-                  </p>
-                  <Code code={a.test} />
-                </>
-              ) : (
-                <>
-                  {tab !== 1 && (
-                    <>
-                      <h3>
-                        <Sparkles />
-                        {primary
-                          ? "Likely cause"
-                          : tab === 2
-                            ? "Generate a test draft"
-                            : "Source match"}
-                      </h3>
-                      <p>
-                        {primary
-                          ? a.cause
-                          : a
-                            ? "This excerpt shares terms with the report. The hypothesis cites another file."
-                            : "Review these matching lines or generate a hypothesis and test from the ranked excerpts."}
-                      </p>
-                      {!a && (
-                        <button
-                          className="ai"
-                          disabled={!!busy}
-                          onClick={() => show("AI analysis")}
-                        >
-                          <Sparkles />
-                          Generate analysis
-                        </button>
-                      )}
-                      {a && !primary && (
-                        <button className="ai" onClick={() => pick(a.source)}>
-                          View cited file <ArrowRight />
-                        </button>
-                      )}
-                    </>
-                  )}
-                  <div className="bar">
-                    <FileCode2 />
-                    {f.path.split("/").pop()}{" "}
-                    <span>
-                      L{f.start}–{f.start + f.code.split("\n").length - 1}
-                    </span>
-                    {!r.demo && (
-                      <a
-                        href={sourceUrl(r, f)}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        GitHub <ArrowUpRight />
-                      </a>
-                    )}
-                  </div>
-                  <Code
-                    code={f.code}
-                    start={f.start}
-                    quote={primary ? a.quote : null}
-                  />
-                  {primary && tab === 0 && (
-                    <>
-                      <h3 className="fix">
-                        <Check />
-                        Suggested fix
-                      </h3>
-                      <p>{a.fix}</p>
-                    </>
-                  )}
-                  {tab === 1 && (
-                    <>
-                      <h3 className="fix">Issue description</h3>
-                      <p>{r.body || "No description."}</p>
-                    </>
-                  )}
-                </>
-              )}
-            </section>
-          </article>
-        </div>
-      </main>
-      {panel && (
-        <div className="shade" onClick={() => show("")}>
-          <article
-            role="dialog"
-            aria-label={panel}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button aria-label="Close" onClick={() => show("")}>
-              <X />
+        <button className="mode" onClick={() => theme(!dark)}>
+          {dark ? <Sun /> : <Moon />}
+          {dark ? "Light mode" : "Dark mode"}
+        </button>
+      </aside>
+      <div className="workspace">
+        <header>
+          <div className="crumb">
+            <button
+              className="mobile"
+              aria-label="Menu"
+              onClick={() => expand(true)}
+            >
+              <Menu />
             </button>
-            <h2>{panel}</h2>
-            {panel === "Recent traces" ? (
+            <span>Workspace</span>
+            <ChevronRight />
+            {label}
+          </div>
+          <div className="actions">
+            <button
+              title="Beginner guide"
+              aria-label="Beginner guide"
+              onClick={() => show(true)}
+            >
+              <HelpCircle />
+            </button>
+            {user ? (
               <>
-                {history.map((h) => (
-                  <button
-                    className="recent"
-                    key={h.url}
-                    onClick={() => run(h.url)}
-                  >
-                    {h.title}
-                    <ArrowRight />
-                  </button>
-                ))}
-                {history.length ? (
-                  <button className="ai" onClick={() => remember([])}>
-                    Clear history
-                  </button>
-                ) : (
-                  <p>Traced issue links will appear here on this device.</p>
-                )}
-              </>
-            ) : panel === "AI analysis" ? (
-              <form autoComplete="off" onSubmit={generate}>
-                <p>
-                  Use your own API key. Your provider may charge your account
-                  for this request.
-                </p>
-                <label htmlFor="provider">Provider and model</label>
-                <select
-                  id="provider"
-                  value={provider}
-                  onChange={(e) => setProvider(e.target.value)}
+                <strong>@{user}</strong>
+                <button
+                  title="Sign out"
+                  onClick={async () => {
+                    try {
+                      await api("logout");
+                      sign("");
+                      go("discover");
+                    } catch {
+                      warn("Could not sign out. Please retry.");
+                    }
+                  }}
                 >
-                  {Object.entries(providers).map(([name, p]) => (
-                    <option key={name} value={name}>
-                      {name} · {p.model}
-                    </option>
-                  ))}
-                </select>
-                <label htmlFor="apiKey">{provider} API key</label>
-                <input
-                  key={provider}
-                  id="apiKey"
-                  type="password"
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  name="apiKey"
-                  placeholder={providers[provider].prefix + "…"}
-                  required
-                />
-                <a
-                  className="keys"
-                  href={providers[provider].dashboard}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Get a {provider} key <ArrowUpRight />
-                </a>
-                <p>
-                  Your browser sends the key, public issue and up to four code
-                  excerpts directly to {provider}. IssueTrace doesn't save your
-                  key. Use a restricted key on a trusted device.
-                </p>
-                <button className="ai">
-                  Generate with {provider} <ArrowRight />
+                  <LogOut />
                 </button>
-              </form>
-            ) : (
-              <>
-                <h3>01 · Paste a public issue</h3>
-                <p>
-                  Choose a bug report that names a file or component. The
-                  example uses fictional code and a hand-written diagnosis.
-                </p>
-                <h3>02 · Inspect the match</h3>
-                <p>
-                  IssueTrace ranks paths on the default branch, reads up to nine
-                  files and scores overlapping excerpts with BM25. A match is a
-                  lead, not proof.
-                </p>
-                <h3>03 · Check the hypothesis</h3>
-                <p>
-                  Bring your own Groq or OpenAI key for each request. AI
-                  analysis cites a verified line and drafts a test. Review both
-                  before using them. Export the report as Markdown.
-                </p>
               </>
+            ) : (
+              <button className="signin" onClick={() => prompt({ id: page })}>
+                <Github />
+                Sign in with GitHub
+              </button>
             )}
-          </article>
-        </div>
+          </div>
+        </header>
+        <main>
+          {error && <p className="notice err">{error}</p>}
+          <div hidden={!!target}>
+            {page === "discover" && (
+              <Discover {...{ go, user, help, history, save, initial: repo }} />
+            )}
+            {user && (
+              <Member
+                key={user}
+                {...{
+                  user,
+                  page,
+                  history,
+                  save,
+                  repo,
+                  help,
+                  go,
+                  fill,
+                  target,
+                  select,
+                }}
+              />
+            )}
+          </div>
+          {user && target && (
+            <Coach
+              target={target}
+              close={() => select(null)}
+              record={(row) => addRecord(user, row)}
+            />
+          )}
+        </main>
+      </div>
+      {login && (
+        <Login
+          close={() => prompt(null)}
+          success={(username) => {
+            sign(username);
+            go(login.id, username);
+            if (login.row) select(login.row);
+            prompt(null);
+          }}
+        />
+      )}
+      {guide && (
+        <Modal title="Your first contribution" close={() => show(false)}>
+          <h3>1. Pick a project</h3>
+          <p>
+            Use GSoC explorer to match your skills, or start with a project you
+            already use. Read its CONTRIBUTING file and AI policy.
+          </p>
+          <h3>2. Verify the problem</h3>
+          <p>
+            Scan a public repository for broken links and translations. A scan
+            is a lead. Reproduce it and search existing reports first.
+          </p>
+          <h3>3. Check who’s working on it</h3>
+          <p>
+            Find an unassigned issue without a linked pull request. Check
+            comments, follow the project’s claiming rules and wait for any
+            required approval.
+          </p>
+          <h3>4. Make a small change</h3>
+          <p>
+            Use the coach for a hint if permitted. Write a test, fix the issue
+            on a branch and open a pull request explaining what changed.
+          </p>
+          <button className="primary" onClick={() => show(false)}>
+            Got it
+          </button>
+        </Modal>
       )}
     </>
+  );
+}
+function addRecord(user, row) {
+  const name = "history-" + user;
+  try {
+    const rows = JSON.parse(localStorage.getItem(name) || "[]");
+    localStorage.setItem(
+      name,
+      JSON.stringify(
+        [
+          row,
+          ...rows.filter((x) => x.repo !== row.repo || x.number !== row.number),
+        ].slice(0, 15),
+      ),
+    );
+  } catch {}
+}
+function Member({ user, page, history, save, repo, help, go, fill }) {
+  const [saved, keep] = useList("bookmarks-" + user);
+  const toggle = (i) =>
+    keep(
+      saved.some((s) => s.number === i.number && s.repo === i.repo)
+        ? saved.filter((s) => s.number !== i.number || s.repo !== i.repo)
+        : [i, ...saved].slice(0, 60),
+    );
+  const props = { open: help, toggle, saved };
+  if (page === "issues") return <Issues initial={repo} {...props} />;
+  if (page === "gsoc")
+    return (
+      <Orgs
+        find={(name) => {
+          fill(name);
+          go("issues");
+        }}
+      />
+    );
+  if (page === "coach") return <Coach record={(row) => addRecord(user, row)} />;
+  if (page === "saved")
+    return (
+      <div className="stack">
+        <h1>Bookmarks</h1>
+        <p>
+          Saved issue snapshots on this device. Check GitHub for current status.
+        </p>
+        {!saved.length && (
+          <button className="primary" onClick={() => go("issues")}>
+            Find an issue <ArrowRight />
+          </button>
+        )}
+        {saved.map((i) => (
+          <IssueCard key={i.repo + i.number} issue={i} {...props} />
+        ))}
+      </div>
+    );
+  if (page === "history")
+    return <HistoryPage {...{ user, history, save, fill, go, help }} />;
+  return null;
+}
+function HistoryPage({ user, history, save, fill, go, help }) {
+  const [traces, clear] = useList("history-" + user);
+  return (
+    <div className="stack">
+      <div className="between">
+        <h1>History</h1>
+        <button
+          onClick={() => {
+            save([]);
+            clear([]);
+          }}
+        >
+          Clear history
+        </button>
+      </div>
+      <h2>Repository scans on this device</h2>
+      {!history.length && <p>No scans yet.</p>}
+      {history.map((i) => (
+        <button
+          className="box between"
+          key={i.repo}
+          onClick={() => {
+            fill(i.repo);
+            go("discover");
+          }}
+        >
+          {i.repo} · {i.count} potential bugs <small>{i.date}</small>
+        </button>
+      ))}
+      <h2>Recent issues</h2>
+      {!traces.length && <p>Issues you trace will appear here.</p>}
+      {traces.map((i) => (
+        <button
+          key={i.repo + i.number}
+          className="box between"
+          onClick={() => help(i)}
+        >
+          {i.repo} #{i.number} · {i.title}
+          <ChevronRight />
+        </button>
+      ))}
+    </div>
   );
 }
 createRoot(document.getElementById("root")).render(<App />);
