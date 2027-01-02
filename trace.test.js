@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { investigate, parse, rank, windows } from "./src/trace.js";
-import analyze from "./src/analyze.js";
+import analyze, { groqModels } from "./src/analyze.js";
 const url = "https://github.com/example/app/issues/23";
 test("parse only GitHub issue links", () => {
   assert.deepEqual(parse(url + "#comment"), {
@@ -120,4 +120,45 @@ test("provider errors never echo raw response", async (t) => {
     analyze(report, "Groq", "gsk_fixture_only"),
     (e) => e.message.includes("denied") && !e.message.includes("sensitive"),
   );
+});
+test("Groq refresh uses a fixed endpoint and filters inactive and non-chat models", async (t) => {
+  const f = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      data: [
+        { id: "new-chat" },
+        { id: "new-chat" },
+        { id: "llama-guard" },
+        { id: "whisper-large" },
+        { id: "old", active: false },
+        { id: "openai/gpt-oss-20b" },
+      ],
+    }),
+  );
+  await assert.rejects(groqModels("sk-invalid"));
+  assert.deepEqual(await groqModels("gsk_fixture_only"), [
+    "openai/gpt-oss-20b",
+    "new-chat",
+  ]);
+  assert.equal(f.mock.callCount(), 1);
+  const [url, opts] = f.mock.calls[0].arguments;
+  assert.equal(url, "https://api.groq.com/openai/v1/models");
+  assert.equal(opts.redirect, "error");
+  assert.equal(opts.headers.Authorization, "Bearer gsk_fixture_only");
+});
+test("selected model receives only the requested output schema and flags truncated answers", async (t) => {
+  const f = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ choices: [{ finish_reason: "length" }] }),
+  );
+  for (const mode of ["hints", "full"]) {
+    await assert.rejects(
+      analyze(report, "Groq", "gsk_fixture_only", mode, "openai/gpt-oss-20b"),
+      /cut off/,
+    );
+    const req = JSON.parse(f.mock.calls.at(-1).arguments[1].body);
+    assert.equal(req.model, "openai/gpt-oss-20b");
+    const schema = req.response_format.json_schema;
+    assert.equal(schema.strict, true);
+    assert.equal(schema.schema.required.includes("patch"), mode === "full");
+    assert.equal(schema.schema.required.includes("hints"), mode === "hints");
+  }
 });

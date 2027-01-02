@@ -52,7 +52,7 @@ export function Hero({ value, set, submit, busy, stop, compact }) {
             Stop<span className="wideLabel">scan</span>
           </button>
         ) : (
-          <button className="primary">
+          <button type="submit" className="primary">
             <span>
               Scan<span className="wideLabel"> repository</span>
             </span>{" "}
@@ -218,7 +218,7 @@ function Results({ data, help }) {
                 className="primary"
                 onClick={() => help({ ...item, repo, sha })}
               >
-                Get suggestions <ArrowRight />
+                AI suggestions <ArrowRight />
               </button>
             </div>
           </div>

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import analyze, { providers } from "./analyze";
+import React, { useState, useEffect, useRef } from "react";
+import analyze, { providers, groqModels } from "./analyze";
 import { investigate, parse } from "./trace";
 import { Link, Status, api } from "./shared";
 import {
@@ -113,6 +113,10 @@ export function Coach({ target, record, close }) {
     [error, warn] = useState(""),
     [idx, pick] = useState(0),
     [provider, select] = useState("Groq"),
+    [models, setModels] = useState(providers.Groq.models),
+    [model, setModel] = useState(providers.Groq.models[0]),
+    [loaded, setLoaded] = useState(false),
+    answer = useRef(null),
     [mode, choose] = useState("hints"),
     [visible, reveal] = useState(1);
   useEffect(() => {
@@ -159,11 +163,30 @@ export function Coach({ target, record, close }) {
       status("");
     }
   }
+  useEffect(() => {
+    if (r?.analysis) answer.current?.focus();
+  }, [r?.analysis]);
+  async function refresh(e) {
+    const field = e.currentTarget.form.elements.namedItem("apiKey");
+    if (!field.reportValidity()) return;
+    status("Loading Groq models");
+    warn("");
+    try {
+      const ids = await groqModels(field.value.trim());
+      setModels(ids);
+      if (!ids.includes(model)) setModel(ids[0]);
+      setLoaded(true);
+    } catch (e) {
+      warn(e.message);
+    } finally {
+      status("");
+    }
+  }
   async function generate(e) {
     e.preventDefault();
     const field = e.currentTarget.elements.namedItem("apiKey"),
       key = field.value.trim();
-    field.value = "";
+    if (busy) return;
     warn("");
     status("Checking your GitHub session");
     try {
@@ -176,7 +199,8 @@ export function Coach({ target, record, close }) {
           ? "Preparing three hints"
           : "Drafting a change and regression test",
       );
-      const analysis = await analyze(r, provider, key, mode);
+      const analysis = await analyze(r, provider, key, mode, model);
+      field.value = "";
       pick(analysis.source);
       reveal(1);
       result({ ...r, analysis });
@@ -202,7 +226,7 @@ export function Coach({ target, record, close }) {
           className="box searchline"
           onSubmit={(e) => {
             e.preventDefault();
-            trace(url);
+            if (!busy) trace(url.trim());
           }}
         >
           <input
@@ -212,7 +236,7 @@ export function Coach({ target, record, close }) {
             value={url}
             onChange={(e) => set(e.target.value)}
           />
-          <button disabled={!!busy} className="primary">
+          <button type="submit" disabled={!!busy} className="primary">
             Trace issue <ArrowRight />
           </button>
         </form>
@@ -270,7 +294,9 @@ export function Coach({ target, record, close }) {
           {a && (
             <div className="box stack">
               <div className="between">
-                <h2>{a.hints ? "Progressive hints" : "Proposed solution"}</h2>
+                <h2 ref={answer} tabIndex={-1}>
+                  {a.hints ? "Progressive hints" : "Proposed solution"}
+                </h2>
                 <small>{a.model}</small>
               </div>
               <button onClick={() => pick(a.source)}>
@@ -332,6 +358,7 @@ export function Coach({ target, record, close }) {
                   key={id}
                   type="button"
                   className="tile"
+                  disabled={!!busy}
                   aria-pressed={mode === id}
                   onClick={() => choose(id)}
                 >
@@ -348,11 +375,19 @@ export function Coach({ target, record, close }) {
                 Provider
                 <select
                   value={provider}
-                  onChange={(e) => select(e.target.value)}
+                  disabled={!!busy}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    select(next);
+                    setModels(providers[next].models);
+                    setModel(providers[next].models[0]);
+                    setLoaded(false);
+                    warn("");
+                  }}
                 >
                   {Object.keys(providers).map((p) => (
                     <option key={p} value={p}>
-                      {p} · {providers[p].model}
+                      {p}
                     </option>
                   ))}
                 </select>
@@ -362,6 +397,7 @@ export function Coach({ target, record, close }) {
                 <input
                   key={provider}
                   name="apiKey"
+                  readOnly={!!busy}
                   type="password"
                   autoComplete="off"
                   placeholder={providers[provider].prefix + "…"}
@@ -370,15 +406,54 @@ export function Coach({ target, record, close }) {
                 />
               </label>
             </div>
+            <div className="modelRow">
+              <label>
+                Model
+                <select
+                  disabled={!!busy}
+                  aria-label="Model"
+                  value={model}
+                  onChange={(e) => {
+                    setModel(e.target.value);
+                    warn("");
+                  }}
+                >
+                  {models.map((id) => (
+                    <option key={id} value={id}>
+                      {id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {provider === "Groq" && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!!busy}
+                  onClick={refresh}
+                >
+                  Refresh models
+                </button>
+              )}
+            </div>
+            {provider === "Groq" && (
+              <p className="hint" role="status">
+                {loaded
+                  ? "Loaded " +
+                    models.length +
+                    " models from Groq. Access depends on your plan."
+                  : "Refresh with your Groq key to check the live list. Some presets require enterprise access or are in preview."}
+              </p>
+            )}
             <Link href={providers[provider].dashboard}>
               Get a {provider} key
             </Link>
             <p className="hint">
               Your browser sends the report, up to four excerpts and your key
               directly to {provider}. Your account may be charged. IssueTrace
-              does not store the key. Check the project's AI rules first.
+              clears the key after success. Check the project's AI rules first.
             </p>
-            <button className="primary" disabled={!!busy}>
+            <button type="submit" className="primary" disabled={!!busy}>
               <Sparkles />
               {mode === "hints" ? "Generate hints" : "Generate full solution"}
             </button>
