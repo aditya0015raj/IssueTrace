@@ -1,6 +1,7 @@
 import scanner from "./api/scan.js";
 import handler from "./api/auth.js";
 export default {
+  worker: { format: "es" },
   plugins: [
     {
       name: "local-auth",

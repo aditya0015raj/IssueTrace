@@ -1472,3 +1472,63 @@ dialog::backdrop {
     width: 100%;
   }
 }
+.solutionSpace {
+  overflow-wrap: anywhere;
+}
+.solutionSpace .thread,
+.comparison {
+  background: var(--soft);
+  padding: 16px;
+  border-radius: 12px;
+}
+.solutionSpace .thread {
+  max-height: 390px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.thread > div {
+  padding: 12px 16px;
+  background: var(--surface);
+  border-radius: 12px;
+  align-self: flex-start;
+  max-width: 95%;
+}
+.thread .user {
+  background: var(--tint);
+  align-self: flex-end;
+}
+.thread strong {
+  display: block;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+.solutionSpace textarea {
+  resize: vertical;
+  min-width: 0;
+  width: 100%;
+  padding: 14px;
+  line-height: 1.6;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.solutionSpace textarea:focus {
+  outline: 2px solid var(--accent);
+}
+.solutionSpace .fields label:last-child {
+  grid-column: 1/-1;
+}
+.solutionSpace .fields textarea {
+  font: 13px/1.65 var(--mono);
+  tab-size: 2;
+}
+.comparison strong {
+  display: block;
+}
+.solutionSpace small {
+  color: var(--muted);
+}
