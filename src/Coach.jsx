@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { Workspace } from "./Workspace";
 import analyze, { providers, groqModels } from "./analyze";
 import { investigate, parse } from "./trace";
 import { Link, Status, api } from "./shared";
@@ -117,6 +118,8 @@ export function Coach({ target, record, close }) {
     [model, setModel] = useState(providers.Groq.models[0]),
     [loaded, setLoaded] = useState(false),
     answer = useRef(null),
+    workspaceKey = useRef(""),
+    [version, bump] = useState(0),
     [mode, choose] = useState("hints"),
     [visible, reveal] = useState(1);
   useEffect(() => {
@@ -186,6 +189,7 @@ export function Coach({ target, record, close }) {
     e.preventDefault();
     const field = e.currentTarget.elements.namedItem("apiKey"),
       key = field.value.trim();
+    const reuse = e.currentTarget.elements.namedItem("reuse").checked;
     if (busy) return;
     warn("");
     status("Checking your GitHub session");
@@ -200,6 +204,8 @@ export function Coach({ target, record, close }) {
           : "Drafting a change and regression test",
       );
       const analysis = await analyze(r, provider, key, mode, model);
+      workspaceKey.current = reuse ? key : "";
+      bump((v) => v + 1);
       field.value = "";
       pick(analysis.source);
       reveal(1);
@@ -337,6 +343,16 @@ export function Coach({ target, record, close }) {
               )}
             </div>
           )}
+          {a && (
+            <Workspace
+              key={provider + version}
+              initialKey={workspaceKey}
+              report={r}
+              visible={visible}
+              provider={provider}
+              model={model}
+            />
+          )}
           <form className="box stack" autoComplete="off" onSubmit={generate}>
             <h2>Get suggestions</h2>
             <div className="duo">
@@ -451,8 +467,20 @@ export function Coach({ target, record, close }) {
             <p className="hint">
               Your browser sends the report, up to four excerpts and your key
               directly to {provider}. Your account may be charged. IssueTrace
-              clears the key after success. Check the project's AI rules first.
+              clears the key after success unless you opt in below. Check the
+              project's AI rules first.
             </p>
+            <div className="checks">
+              <label>
+                <input
+                  type="checkbox"
+                  key={provider}
+                  name="reuse"
+                  disabled={!!busy}
+                />
+                Keep my key for follow-up chat in this workspace
+              </label>
+            </div>
             <button type="submit" className="primary" disabled={!!busy}>
               <Sparkles />
               {mode === "hints" ? "Generate hints" : "Generate full solution"}
