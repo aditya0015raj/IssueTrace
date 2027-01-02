@@ -36,7 +36,7 @@ export function IssueCard({ issue, open, saved, toggle }) {
       <div className="row">
         <button className="primary" onClick={() => open(issue)}>
           <Sparkles />
-          Get suggestions
+          AI suggestions
         </button>
         <Link
           href={"https://github.com/" + issue.repo + "/issues/" + issue.number}
@@ -109,22 +109,28 @@ export function Issues({ initial, open, saved, toggle }) {
         className="box stack"
         onSubmit={(e) => {
           e.preventDefault();
-          find();
+          if (!busy) find();
         }}
         onChange={(e) => {
           if (e.target.name === "server") result(null);
         }}
       >
-        <label>
-          Public GitHub repository
-          <input
-            required
-            name="server"
-            placeholder="owner/repo"
-            value={repo}
-            onChange={(e) => set(e.target.value)}
-          />
-        </label>
+        <div className="modelRow">
+          <label>
+            Public GitHub repository
+            <input
+              required
+              name="server"
+              placeholder="GitHub URL or owner/repo"
+              value={repo}
+              onChange={(e) => set(e.target.value)}
+            />
+          </label>
+          <button type="submit" className="primary" disabled={!!busy}>
+            <Search />
+            Find issues
+          </button>
+        </div>
         <div className="fields">
           <label>
             Issue label
@@ -192,7 +198,7 @@ export function Issues({ initial, open, saved, toggle }) {
         </p>
         <button className="primary" disabled={!!busy}>
           <Search />
-          Find issues
+          Apply filters
         </button>
       </form>
       <Status error={error} busy={busy} />
